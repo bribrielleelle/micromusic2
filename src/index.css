@@ -21,6 +21,15 @@
   }
 }
 
+:root {
+  font-size: 18px;
+}
+
+body,
+body :where(:not(svg):not(path)) {
+  font-weight: 700;
+}
+
 .font-display {
   font-family: "Fraunces", Georgia, serif;
 }
