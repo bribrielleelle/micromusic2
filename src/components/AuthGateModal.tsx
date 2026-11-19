@@ -106,7 +106,7 @@ export function AuthGateModal({
               id="auth-modal-title"
               className="mt-1 font-display text-2xl font-semibold text-[#1F1B18]"
             >
-              {tab === 'login' ? 'Sign in to SONA' : 'Redeem Invite Code'}
+              {tab === 'login' ? 'Sign in to Motion' : 'Redeem Invite Code'}
             </h2>
           </div>
           <button
@@ -177,7 +177,7 @@ export function AuthGateModal({
                   required
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="SONA-XXXX"
+                  placeholder="MOTION-XXXX"
                   className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 font-mono-tabular text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
                 />
               </label>

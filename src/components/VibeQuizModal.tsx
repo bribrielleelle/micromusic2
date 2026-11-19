@@ -120,7 +120,7 @@ export function VibeQuizModal({
     try {
       if (navigator.share) {
         await navigator.share({
-          title: `SONA Vibe: ${revealedArchetype.name}`,
+          title: `Motion Vibe: ${revealedArchetype.name}`,
           text: sharePayload,
         });
       } else if (navigator.clipboard) {
@@ -164,7 +164,7 @@ export function VibeQuizModal({
         <div className="flex items-center justify-between gap-4 border-b border-[#DDD5C7] px-6 py-4 bg-[#EFE9DE]/70">
           <div className="flex items-center gap-2.5">
             <span className="font-display text-lg font-semibold text-[#1F1B18]">
-              SONA
+              Motion
             </span>
             <span className="text-[#5C534A]" aria-hidden="true">·</span>
             <span className="text-xs font-medium text-[#5C534A]">
@@ -375,7 +375,7 @@ export function VibeQuizModal({
                 </ol>
               </section>
 
-              {/* STEP 3: Recommended SONA Tracks */}
+              {/* STEP 3: Recommended Motion Tracks */}
               {matchedTracks.length > 0 && (
                 <section className="space-y-3">
                   <h3 className="font-display text-lg font-semibold text-[#1F1B18]">

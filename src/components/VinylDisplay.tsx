@@ -8,7 +8,7 @@ interface VinylDisplayProps {
 
 export function VinylDisplay({ track, isPlaying, onTogglePlay }: VinylDisplayProps) {
   const accentColor = track?.coverAccent ?? '#B84A2E';
-  const artistLabel = track?.artistName ?? 'SONA Archive';
+  const artistLabel = track?.artistName ?? 'Motion Archive';
 
   return (
     <div className="flex flex-col items-center">
@@ -45,7 +45,7 @@ export function VinylDisplay({ track, isPlaying, onTogglePlay }: VinylDisplayPro
             style={{ backgroundColor: accentColor }}
           >
             <span className="font-display text-[10px] font-semibold tracking-wider text-[#FCF9F4] uppercase">
-              SONA
+              Motion
             </span>
             <span className="mt-0.5 text-[8px] leading-tight text-[#FCF9F4]/90 line-clamp-2">
               {artistLabel}

@@ -128,7 +128,7 @@ export function CommunitiesView({
             Communities &amp; Selectors
           </h2>
           <p className="text-xs text-[#5C534A]">
-            Verified artists, crate curators, and public listening boards across SONA
+            Verified artists, crate curators, and public listening boards across Motion
           </p>
         </div>
         <span className="font-mono-tabular text-xs text-[#5C534A]">
@@ -226,7 +226,7 @@ export function CommunitiesView({
                   </div>
 
                   <p className="text-xs text-[#5C534A] line-clamp-2 leading-relaxed">
-                    {curator.bio || 'Curating SoundCloud and YouTube deep cuts on SONA.'}
+                    {curator.bio || 'Curating SoundCloud and YouTube deep cuts on Motion.'}
                   </p>
                 </article>
               );

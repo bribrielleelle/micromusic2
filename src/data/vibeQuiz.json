@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "title": "SONA Vibe Check",
+  "title": "Motion Vibe Check",
   "subtitle": "7 quick picks so we know what spins in your world before you join.",
   "estimatedSeconds": 45,
   "loadingMessage": "Reading your vibe… 🍜🎧",
@@ -234,7 +234,7 @@
       "name": "The Midnight Ramen Explorer",
       "tagline": "Chasing deep cuts after dark",
       "description": "You chase deep cuts after dark — drawn to moody analog synths, rain-soaked shoegaze, and tracks nobody else in the group chat has found yet.",
-      "shareText": "I got The Midnight Ramen Explorer on SONA — chasing deep cuts after dark. 🍜🎧",
+      "shareText": "I got The Midnight Ramen Explorer on Motion — chasing deep cuts after dark. 🍜🎧",
       "matchTags": [
         "genre:synth-pop",
         "genre:shoegaze",
@@ -281,7 +281,7 @@
       "name": "The Sunday Vinyl Botanist",
       "tagline": "Slow mornings, warm pressings",
       "description": "You treat music like a well-steeped ritual — favoring warm Rhodes chords, upright bass, and unhurried Sunday morning albums from start to finish.",
-      "shareText": "I got The Sunday Vinyl Botanist on SONA — slow mornings and warm pressings. 🪴🎧",
+      "shareText": "I got The Sunday Vinyl Botanist on Motion — slow mornings and warm pressings. 🪴🎧",
       "matchTags": [
         "genre:jazz",
         "genre:soul",
@@ -329,7 +329,7 @@
       "name": "The Neon Alley Selector",
       "tagline": "High-voltage warehouse finds",
       "description": "You live for crisp breakbeats, sub-heavy garage edits, and underground club weapons that make an entire room lock in at 2 AM.",
-      "shareText": "I got The Neon Alley Selector on SONA — crisp breakbeats and 2 AM club weapons. ⚡🎧",
+      "shareText": "I got The Neon Alley Selector on Motion — crisp breakbeats and 2 AM club weapons. ⚡🎧",
       "matchTags": [
         "genre:garage",
         "genre:electronic",
@@ -377,7 +377,7 @@
       "name": "The Sunlit Cassette Drifter",
       "tagline": "Golden-hour riffs and open roads",
       "description": "You curate for golden hour — balancing jangly indie guitars, warm nostalgia, and breezy feel-good melodies that belong on a road-trip tape.",
-      "shareText": "I got The Sunlit Cassette Drifter on SONA — golden-hour riffs and open roads. ☀️🎧",
+      "shareText": "I got The Sunlit Cassette Drifter on Motion — golden-hour riffs and open roads. ☀️🎧",
       "matchTags": [
         "genre:indie",
         "mood:sunlit",
@@ -424,7 +424,7 @@
       "name": "The Analog Tape Archivist",
       "tagline": "Collector of rare pressings",
       "description": "You're obsessed with the story behind the sound — digging past algorithms for 35mm-era aesthetics, dusty demos, and hyper-specific crate themes.",
-      "shareText": "I got The Analog Tape Archivist on SONA — digging past algorithms for rare pressings. 🎞️🎧",
+      "shareText": "I got The Analog Tape Archivist on Motion — digging past algorithms for rare pressings. 🎞️🎧",
       "matchTags": [
         "discovery:high",
         "mood:nostalgic",

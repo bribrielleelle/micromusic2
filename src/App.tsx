@@ -669,7 +669,7 @@ export default function App() {
             <Menu className="w-4 h-4" />
           </button>
           <span className="font-display text-xl font-semibold text-[#1F1B18] whitespace-nowrap">
-            SONA
+            Motion
           </span>
         </div>
 
@@ -801,7 +801,7 @@ export default function App() {
                   Settings &amp; Taste Profile
                 </h2>
                 <p className="text-xs text-[#5C534A]">
-                  Tune your listener archetype, matched artists, and SONA account access.
+                  Tune your listener archetype, matched artists, and Motion account access.
                 </p>
               </div>
 
@@ -907,7 +907,7 @@ export default function App() {
                         Browsing as Guest
                       </h3>
                       <p className="text-xs text-[#5C534A]">
-                        Join SONA with an invite code to share tracks, comment, and build crates.
+                        Join Motion with an invite code to share tracks, comment, and build crates.
                       </p>
                     </>
                   )}
@@ -1038,7 +1038,7 @@ export default function App() {
                             <span className="text-[11px] text-[#5C534A]">
                               {verificationRequest?.status === 'rejected'
                                 ? 'Previous claim was declined — submit updated details.'
-                                : 'Reviewed by SONA admins.'}
+                                : 'Reviewed by Motion admins.'}
                             </span>
                           )}
                           <button

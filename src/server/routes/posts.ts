@@ -654,7 +654,7 @@ postsRouter.patch(
         void sendResendAlert({
           to: adminEmail,
           alertType: 'moderation_flag',
-          subject: `[SONA Moderation] Post flagged for review: ${updated.title || updated.id}`,
+          subject: `[Motion Moderation] Post flagged for review: ${updated.title || updated.id}`,
           text: `Member @${req.authUser!.username} flagged post "${updated.title || 'Untitled'}" (${updated.mediaUrl}) for admin review. The post has been hidden pending moderation.`,
         });
       }

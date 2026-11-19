@@ -9,7 +9,7 @@ export function DesignSpecView() {
           Phase 1 · UI/UX Design &amp; Prototyping
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1F1B18] text-balance">
-          SONA Warm Vintage Design System &amp; Layout Blueprint
+          Motion Warm Vintage Design System &amp; Layout Blueprint
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C534A]">
           Tactile record-shop warmth built on warm parchment paper, espresso ink, hairline dividers, and a disciplined 60-30-10 color allocation. Static metadata uses clean typographic separators without pill enclosures.

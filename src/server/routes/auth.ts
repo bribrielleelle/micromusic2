@@ -63,7 +63,7 @@ authRouter.post(
     }
     if (!cleanCode) {
       return res.status(403).json({
-        error: 'SONA is invite-only. A valid invite code is required to register.',
+        error: 'Motion is invite-only. A valid invite code is required to register.',
       });
     }
 
@@ -266,7 +266,7 @@ authRouter.post(
     const customCode =
       typeof req.body?.code === 'string' && req.body.code.trim()
         ? req.body.code.trim().toUpperCase()
-        : `SONA-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+        : `MOTION-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
     try {
       const db = getDb();

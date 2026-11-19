@@ -138,7 +138,7 @@ adminRouter.post(
         void sendResendAlert({
           to: adminEmail,
           alertType: 'artist_verification',
-          subject: `[SONA Verification] New Verified Artist claim from @${req.authUser!.username}`,
+          subject: `[Motion Verification] New Verified Artist claim from @${req.authUser!.username}`,
           text: `Member @${req.authUser!.username} requested a Verified Artist badge as "${cleanArtistName}".\nOfficial URL: ${cleanPortfolioUrl}\nNotes: ${cleanNotes || 'None'}`,
         });
       }
@@ -228,7 +228,7 @@ adminRouter.post(
           sendResendAlert({
             to: adminEmail,
             alertType: 'dmca_notice',
-            subject: `[SONA DMCA Notice] Takedown claim on "${targetPost.title || targetPost.id}"`,
+          subject: `[Motion DMCA Notice] Takedown claim on "${targetPost.title || targetPost.id}"`,
             text: `Claimant: ${created.claimantName} (${created.reporterEmail})\nTrack: ${targetPost.title || 'Untitled'} (${targetPost.mediaUrl})\nCurator: @${targetPost.authorUsername}\nReason: ${created.reason}\n\nThe post has been automatically hidden pending Admin Dashboard review.`,
           }),
         );
@@ -238,8 +238,8 @@ adminRouter.post(
           sendResendAlert({
             to: targetPost.authorEmail,
             alertType: 'dmca_notice',
-            subject: `SONA Notice: Track "${targetPost.title || 'Untitled'}" temporarily hidden for review`,
-            text: `Hi @${targetPost.authorUsername},\n\nA copyright/DMCA report was submitted by ${created.claimantName} regarding your shared track "${targetPost.title || 'Untitled'}" (${targetPost.mediaUrl}).\n\nIt has been temporarily hidden from the public feed while a SONA admin reviews the notice.`,
+          subject: `Motion Notice: Track "${targetPost.title || 'Untitled'}" temporarily hidden for review`,
+          text: `Hi @${targetPost.authorUsername},\n\nA copyright/DMCA report was submitted by ${created.claimantName} regarding your shared track "${targetPost.title || 'Untitled'}" (${targetPost.mediaUrl}).\n\nIt has been temporarily hidden from the public feed while a Motion admin reviews the notice.`,
           }),
         );
       }
@@ -488,11 +488,11 @@ adminRouter.patch(
           alertType: 'artist_verification',
           subject:
             status === 'approved'
-              ? `You are now a Verified Artist on SONA (${updated.savedReq.artistName})`
-              : 'Update on your SONA Verified Artist request',
+              ? `You are now a Verified Artist on Motion (${updated.savedReq.artistName})`
+              : 'Update on your Motion Verified Artist request',
           text:
             status === 'approved'
-              ? `Hi @${updated.targetUser.username},\n\nCongratulations — your Verified Artist claim for "${updated.savedReq.artistName}" has been approved! Your Verified Artist badge is now visible across the SONA Discovery Feed, crates, and comments.`
+              ? `Hi @${updated.targetUser.username},\n\nCongratulations — your Verified Artist claim for "${updated.savedReq.artistName}" has been approved! Your Verified Artist badge is now visible across the Motion Discovery Feed, crates, and comments.`
               : `Hi @${updated.targetUser.username},\n\nYour Verified Artist request for "${updated.savedReq.artistName}" could not be verified with the submitted link. You can submit an updated request from Settings at any time.`,
         });
       }
@@ -558,8 +558,8 @@ adminRouter.patch(
         await sendResendAlert({
           to: updated.email,
           alertType: 'artist_verification',
-          subject: `Verified Artist badge granted on SONA`,
-          text: `Hi @${updated.username},\n\nA SONA administrator granted your account the Verified Artist badge${updated.verifiedArtistName ? ` (${updated.verifiedArtistName})` : ''}.`,
+          subject: `Verified Artist badge granted on Motion`,
+          text: `Hi @${updated.username},\n\nA Motion administrator granted your account the Verified Artist badge${updated.verifiedArtistName ? ` (${updated.verifiedArtistName})` : ''}.`,
         });
       }
 
@@ -700,19 +700,19 @@ adminRouter.patch(
         alertType: 'dmca_resolution',
         subject:
           status === 'takedown_applied'
-            ? `SONA DMCA Update: Takedown applied for "${trackLabel}"`
-            : `SONA DMCA Update: Claim reviewed for "${trackLabel}"`,
+            ? `Motion DMCA Update: Takedown applied for "${trackLabel}"`
+            : `Motion DMCA Update: Claim reviewed for "${trackLabel}"`,
         text:
           status === 'takedown_applied'
-            ? `Hello ${result.updated.claimantName},\n\nYour DMCA notice regarding "${trackLabel}" has been reviewed and upheld. The track remains removed from the public SONA feed.`
-            : `Hello ${result.updated.claimantName},\n\nYour DMCA notice regarding "${trackLabel}" has been reviewed and dismissed by SONA moderation.`,
+            ? `Hello ${result.updated.claimantName},\n\nYour DMCA notice regarding "${trackLabel}" has been reviewed and upheld. The track remains removed from the public Motion feed.`
+            : `Hello ${result.updated.claimantName},\n\nYour DMCA notice regarding "${trackLabel}" has been reviewed and dismissed by Motion moderation.`,
       });
 
       if (result.targetPost?.authorEmail) {
         await sendResendAlert({
           to: result.targetPost.authorEmail,
           alertType: 'dmca_resolution',
-          subject: `SONA Moderation Resolution: "${trackLabel}"`,
+          subject: `Motion Moderation Resolution: "${trackLabel}"`,
           text:
             status === 'takedown_applied'
               ? `Your shared track "${trackLabel}" has been kept hidden following a DMCA takedown resolution.`

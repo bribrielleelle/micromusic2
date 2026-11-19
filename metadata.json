@@ -1,6 +1,6 @@
 {
-  "name": "Blank App",
-  "description": "A clean, blank web application.",
+  "name": "Motion",
+  "description": "A community for music fans to share tracks, curate crates, and discover listeners.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

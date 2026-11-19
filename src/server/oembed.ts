@@ -111,7 +111,7 @@ export async function fetchProviderOEmbed(
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'SONA-Fan-Hub/1.0',
+        'User-Agent': 'Motion-Fan-Hub/1.0',
       },
     });
 

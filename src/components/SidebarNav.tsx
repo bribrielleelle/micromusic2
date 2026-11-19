@@ -76,7 +76,7 @@ export function SidebarNav({
             onClick={() => onSelectNav('Now Playing')}
             className="font-display text-2xl font-semibold tracking-tight text-[#1F1B18] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            SONA
+            Motion
           </button>
           <div className="flex items-center gap-2">
             <button

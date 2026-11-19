@@ -52,7 +52,7 @@ export async function sendResendAlert(params: SendAlertParams): Promise<SendAler
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress =
-    process.env.RESEND_FROM_EMAIL?.trim() || 'SONA Alerts <onboarding@resend.dev>';
+    process.env.RESEND_FROM_EMAIL?.trim() || 'Motion Alerts <onboarding@resend.dev>';
 
   let result: SendAlertResult;
 
@@ -79,7 +79,7 @@ export async function sendResendAlert(params: SendAlertParams): Promise<SendAler
           html:
             params.html ??
             `<div style="font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1F1B18;background:#F7F3EC;padding:24px;border:1px solid #DDD5C7;border-radius:8px;">
-              <p style="margin:0 0 8px;font-size:12px;color:#B84A2E;font-weight:600;">SONA Fan-Centric Hub</p>
+              <p style="margin:0 0 8px;font-size:12px;color:#B84A2E;font-weight:600;">Motion Fan Community</p>
               <h2 style="margin:0 0 12px;font-size:18px;">${escapeHtml(params.subject)}</h2>
               <p style="margin:0;white-space:pre-wrap;font-size:14px;color:#5C534A;">${escapeHtml(params.text)}</p>
             </div>`,

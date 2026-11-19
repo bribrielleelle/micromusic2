@@ -32,7 +32,7 @@ export function PersistentFooter() {
         {/* Track Info */}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-[#1F1B18] truncate">
-            {currentTrack ? currentTrack.title : 'SONA Audio Hub'}
+            {currentTrack ? currentTrack.title : 'Motion Audio Hub'}
           </p>
           <p className="text-xs text-[#5C534A] truncate">
             {currentTrack

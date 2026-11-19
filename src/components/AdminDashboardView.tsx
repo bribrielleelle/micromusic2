@@ -38,9 +38,9 @@ export function AdminDashboardView({
 
   // Resend manual alert state
   const [alertRecipient, setAlertRecipient] = useState(sessionUser.email || '');
-  const [alertSubject, setAlertSubject] = useState('SONA Moderation & Resend Workflow Check');
+  const [alertSubject, setAlertSubject] = useState('Motion Moderation & Resend Workflow Check');
   const [alertBody, setAlertBody] = useState(
-    'This is an operational alert dispatched from the SONA v1.1 Admin Dashboard.',
+    'This is an operational alert dispatched from the Motion v1.1 Admin Dashboard.',
   );
   const [sendingAlert, setSendingAlert] = useState(false);
 
@@ -709,7 +709,7 @@ export function AdminDashboardView({
                       Invite Codes
                     </h3>
                     <p className="text-xs text-[#5C534A]">
-                      Generate single-use invite codes for new SONA community members.
+                      Generate single-use invite codes for new Motion community members.
                     </p>
                   </div>
                   <form onSubmit={handleCreateInvite} className="flex items-center gap-2">
