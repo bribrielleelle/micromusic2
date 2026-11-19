@@ -69,6 +69,7 @@ authRouter.post(
       return res.status(403).json({ error: 'Recovery details are invalid.' });
     }
 
+    let recoveryStage = 'database-update';
     try {
       const [admin] = await getDb()
         .update(users)
@@ -94,11 +95,23 @@ authRouter.post(
         return res.status(403).json({ error: 'Recovery details are invalid.' });
       }
 
+      recoveryStage = 'session-cookie';
       setSessionCookie(req, res, admin.id);
       return res.json({ user: admin });
     } catch (error) {
+      const outerError = error as { code?: unknown; cause?: { code?: unknown } };
+      const errorCode =
+        typeof outerError?.code === 'string'
+          ? outerError.code
+          : typeof outerError?.cause?.code === 'string'
+            ? outerError.cause.code
+            : 'unknown';
       const classified = classifyDatabaseError(error);
-      console.warn('Admin password recovery failed:', classified.message);
+      console.warn('Admin password recovery failed:', {
+        stage: recoveryStage,
+        errorCode,
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
       return res.status(classified.status).json({ error: classified.message });
     }
   },
