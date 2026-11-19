@@ -29,13 +29,21 @@ export function AuthGateModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [recovering, setRecovering] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setTab(initialTab);
+      setRecovering(false);
       setError(null);
+      setRecoveryCode('');
+      setNewPassword('');
+      setConfirmNewPassword('');
     }
   }, [isOpen, initialTab]);
 
@@ -44,12 +52,21 @@ export function AuthGateModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (recovering && newPassword !== confirmNewPassword) {
+      setError('The new passwords do not match.');
+      return;
+    }
     setSubmitting(true);
 
     try {
-      const endpoint = tab === 'login' ? '/api/auth/login' : '/api/auth/register';
-      const body =
-        tab === 'login'
+      const endpoint = recovering
+        ? '/api/auth/recover-admin'
+        : tab === 'login'
+          ? '/api/auth/login'
+          : '/api/auth/register';
+      const body = recovering
+        ? { identifier, recoveryCode, newPassword }
+        : tab === 'login'
           ? { identifier, password }
           : { username, email, password, inviteCode };
 
@@ -106,7 +123,11 @@ export function AuthGateModal({
               id="auth-modal-title"
               className="mt-1 font-display text-2xl font-semibold text-[#1F1B18]"
             >
-              {tab === 'login' ? 'Sign in to Motion' : 'Redeem Invite Code'}
+              {recovering
+                ? 'Reset admin password'
+                : tab === 'login'
+                  ? 'Sign in to Motion'
+                  : 'Redeem Invite Code'}
             </h2>
           </div>
           <button
@@ -119,107 +140,181 @@ export function AuthGateModal({
           </button>
         </div>
 
-        {/* Mode Toggle */}
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-[#DDD5C7] bg-[#EFE9DE] p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setTab('login');
-              setError(null);
-            }}
-            className={`py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-              tab === 'login'
-                ? 'bg-[#FCF9F4] text-[#1F1B18] shadow-xs'
-                : 'text-[#5C534A] hover:text-[#1F1B18]'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('register');
-              setError(null);
-            }}
-            className={`py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-              tab === 'register'
-                ? 'bg-[#FCF9F4] text-[#1F1B18] shadow-xs'
-                : 'text-[#5C534A] hover:text-[#1F1B18]'
-            }`}
-          >
-            Join with Invite
-          </button>
-        </div>
+        {!recovering && (
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-[#DDD5C7] bg-[#EFE9DE] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('login');
+                setError(null);
+              }}
+              className={`py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                tab === 'login'
+                  ? 'bg-[#FCF9F4] text-[#1F1B18] shadow-xs'
+                  : 'text-[#5C534A] hover:text-[#1F1B18]'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('register');
+                setError(null);
+              }}
+              className={`py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                tab === 'register'
+                  ? 'bg-[#FCF9F4] text-[#1F1B18] shadow-xs'
+                  : 'text-[#5C534A] hover:text-[#1F1B18]'
+              }`}
+            >
+              Join with Invite
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {tab === 'login' ? (
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#1F1B18]">
-                Email or Username
-              </span>
-              <input
-                type="text"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="analog_maya"
-                className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
-              />
-            </label>
-          ) : (
+          {recovering ? (
             <>
+              <p className="text-sm text-[#5C534A]">
+                Verify with your private admin recovery code. Choose a new password of at least 12 characters.
+              </p>
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#1F1B18]">
-                  Invite Code
+                  Admin username or email
                 </span>
                 <input
                   type="text"
                   required
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="MOTION-XXXX"
-                  className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 font-mono-tabular text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
-                />
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#1F1B18]">Username</span>
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="analog_maya"
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="brielle"
                   className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
                 />
               </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#1F1B18]">Admin recovery code</span>
+                <input
+                  type="password"
+                  required
+                  autoComplete="off"
+                  value={recoveryCode}
+                  onChange={(e) => setRecoveryCode(e.target.value)}
+                  className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#1F1B18]">New password</span>
+                <input
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#1F1B18]">Confirm new password</span>
+                <input
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              {tab === 'login' ? (
+                <>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[#1F1B18]">
+                      Email or Username
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="analog_maya"
+                      className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecovering(true);
+                      setError(null);
+                    }}
+                    className="text-xs font-medium text-[#9E3D24] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[#1F1B18]">
+                      Invite Code
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      placeholder="MOTION-XXXX"
+                      className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 font-mono-tabular text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[#1F1B18]">Username</span>
+                    <input
+                      type="text"
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="analog_maya"
+                      className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[#1F1B18]">Email</span>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
+                    />
+                  </label>
+                </>
+              )}
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#1F1B18]">Email</span>
+                <span className="text-xs font-medium text-[#1F1B18]">Password</span>
                 <input
-                  type="email"
+                  type="password"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
                   className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
                 />
               </label>
             </>
           )}
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#1F1B18]">Password</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="w-full rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-2 text-sm text-[#1F1B18] focus:outline-none focus:border-[#B84A2E]"
-            />
-          </label>
 
           {error && (
             <p className="rounded-md border border-[#B84A2E]/30 bg-[#B84A2E]/10 px-3 py-2 text-xs text-[#9E3D24]">
@@ -236,11 +331,28 @@ export function AuthGateModal({
             <span>
               {submitting
                 ? 'Please wait...'
-                : tab === 'login'
+                : recovering
+                  ? 'Reset Password'
+                  : tab === 'login'
                   ? 'Sign In'
                   : 'Create Member Account'}
             </span>
           </button>
+          {recovering && (
+            <button
+              type="button"
+              onClick={() => {
+                setRecovering(false);
+                setRecoveryCode('');
+                setNewPassword('');
+                setConfirmNewPassword('');
+                setError(null);
+              }}
+              className="w-full text-xs font-medium text-[#5C534A] hover:text-[#1F1B18]"
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
       </div>
     </div>

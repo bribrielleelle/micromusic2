@@ -30,6 +30,81 @@ authRouter.get('/me', optionalAuth, (req: AuthRequest, res: Response) => {
 });
 
 authRouter.post(
+  '/recover-admin',
+  requireDatabase,
+  dbRateLimit({ action: 'auth_recover_admin', maxRequests: 5, windowSeconds: 900 }),
+  async (req: AuthRequest, res: Response) => {
+    const { identifier, recoveryCode, newPassword } = req.body ?? {};
+
+    if (
+      typeof identifier !== 'string' ||
+      typeof recoveryCode !== 'string' ||
+      typeof newPassword !== 'string'
+    ) {
+      return res.status(400).json({ error: 'Complete all recovery fields.' });
+    }
+
+    const cleanIdentifier = identifier.trim().toLowerCase();
+    if (
+      !cleanIdentifier ||
+      cleanIdentifier.length > 255 ||
+      recoveryCode.length > 256 ||
+      newPassword.length < 12 ||
+      newPassword.length > 128
+    ) {
+      return res.status(400).json({
+        error: 'Enter your admin username or email and a password of 12–128 characters.',
+      });
+    }
+
+    const configuredCode = process.env.ADMIN_BOOTSTRAP_CODE;
+    const providedCodeBytes = Buffer.from(recoveryCode, 'utf8');
+    const configuredCodeBytes = Buffer.from(configuredCode ?? '', 'utf8');
+    const codeMatches =
+      Boolean(configuredCode) &&
+      providedCodeBytes.length === configuredCodeBytes.length &&
+      crypto.timingSafeEqual(providedCodeBytes, configuredCodeBytes);
+
+    if (!codeMatches) {
+      return res.status(403).json({ error: 'Recovery details are invalid.' });
+    }
+
+    try {
+      const [admin] = await getDb()
+        .update(users)
+        .set({ passwordHash: hashPassword(newPassword) })
+        .where(
+          and(
+            eq(users.role, 'admin'),
+            or(eq(users.username, cleanIdentifier), eq(users.email, cleanIdentifier)),
+          ),
+        )
+        .returning({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          role: users.role,
+          isVerifiedArtist: users.isVerifiedArtist,
+          verifiedArtistName: users.verifiedArtistName,
+          bio: users.bio,
+          avatarUrl: users.avatarUrl,
+        });
+
+      if (!admin) {
+        return res.status(403).json({ error: 'Recovery details are invalid.' });
+      }
+
+      setSessionCookie(req, res, admin.id);
+      return res.json({ user: admin });
+    } catch (error) {
+      const classified = classifyDatabaseError(error);
+      console.warn('Admin password recovery failed:', classified.message);
+      return res.status(classified.status).json({ error: classified.message });
+    }
+  },
+);
+
+authRouter.post(
   '/register',
   requireDatabase,
   dbRateLimit({ action: 'auth_register', maxRequests: 10, windowSeconds: 300 }),
