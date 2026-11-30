@@ -34,6 +34,7 @@ export function AuthGateModal({
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [sessionBlocked, setSessionBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export function AuthGateModal({
       setTab(initialTab);
       setRecovering(false);
       setError(null);
+      setSessionBlocked(false);
       setRecoveryCode('');
       setNewPassword('');
       setConfirmNewPassword('');
@@ -52,6 +54,7 @@ export function AuthGateModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSessionBlocked(false);
     if (recovering && newPassword !== confirmNewPassword) {
       setError('The new passwords do not match.');
       return;
@@ -96,7 +99,25 @@ export function AuthGateModal({
       }
 
       if (data?.user) {
-        onAuthenticated(data.user);
+        const sessionResponse = await fetch('/api/auth/me', {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!sessionResponse.ok) {
+          setError('Your account was verified, but the session could not be checked. Please try signing in again.');
+          return;
+        }
+        const session = await sessionResponse.json();
+        if (!session?.user || session.user.id !== data.user.id) {
+          setSessionBlocked(true);
+          setError(
+            recovering
+              ? 'Your password was reset, but this browser did not keep your sign-in session. Open Motion in a new tab and sign in with your new password.'
+              : 'Your credentials were accepted, but this browser did not keep your sign-in session. Open Motion in a new tab and sign in there.',
+          );
+          return;
+        }
+        onAuthenticated(session.user);
         onClose();
       }
     } catch {
@@ -110,12 +131,12 @@ export function AuthGateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1B18]/45 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1F1B18]/45 px-4 py-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#DDD5C7] bg-[#FCF9F4] p-6 shadow-lg">
+      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-[#DDD5C7] bg-[#FCF9F4] p-6 shadow-lg">
         <div className="flex items-start justify-between gap-4 border-b border-[#DDD5C7] pb-4">
           <div>
             <p className="text-xs font-medium text-[#B84A2E]">Invite-Only Community</p>
@@ -320,6 +341,16 @@ export function AuthGateModal({
             <p className="rounded-md border border-[#B84A2E]/30 bg-[#B84A2E]/10 px-3 py-2 text-xs text-[#9E3D24]">
               {error}
             </p>
+          )}
+          {sessionBlocked && (
+            <a
+              href={window.location.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-md border border-[#B84A2E] px-3 py-2 text-center text-sm font-semibold text-[#9E3D24] hover:underline"
+            >
+              Open Motion in a new tab
+            </a>
           )}
 
           <button

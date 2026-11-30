@@ -135,6 +135,7 @@ export function setSessionCookie(req: Request, res: Response, userId: string): v
   ];
   if (https) {
     attrs.push('Secure');
+    attrs.push('Partitioned');
   }
   res.setHeader('Set-Cookie', attrs.join('; '));
 }
@@ -150,6 +151,7 @@ export function clearSessionCookie(req: Request, res: Response): void {
   ];
   if (https) {
     attrs.push('Secure');
+    attrs.push('Partitioned');
   }
   res.setHeader('Set-Cookie', attrs.join('; '));
 }
