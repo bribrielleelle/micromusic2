@@ -7,11 +7,13 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
   Users,
   X,
 } from 'lucide-react';
 import type { NavSection } from '../store/playerStore';
+import type { UserPlaylist } from '../store/playlistStore';
 import type { HubCrate } from '../types/hub';
 import type { SessionUser } from './AuthGateModal';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -19,6 +21,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 const NAV_ITEMS: { label: NavSection; icon: typeof Disc3 }[] = [
   { label: 'Now Playing', icon: Disc3 },
   { label: 'Browse', icon: Compass },
+  { label: 'Taste Engine', icon: Sparkles },
   { label: 'Communities', icon: Users },
   { label: 'Charts', icon: TrendingUp },
   { label: 'Settings', icon: Settings },
@@ -29,14 +32,17 @@ const FILTER_TAGS = ['all', 'downtempo', 'ambient-jazz', 'analog', 'vinyl-rip'];
 interface SidebarNavProps {
   activeNav: NavSection;
   activeCrateId: string | null;
+  activeUserPlaylistId?: string | null;
   bookmarksOnly: boolean;
   searchQuery: string;
   activeTag: string;
   crates: HubCrate[];
+  userPlaylists?: UserPlaylist[];
   sessionUser: SessionUser | null;
   onSelectNav: (nav: NavSection) => void;
   onSelectBookmarks: () => void;
   onSelectCrate: (crateId: string) => void;
+  onSelectUserPlaylist?: (playlistId: string) => void;
   onCreateCrate: () => void;
   onOpenShareTrack: () => void;
   onSearchChange: (q: string) => void;
@@ -50,14 +56,17 @@ interface SidebarNavProps {
 export function SidebarNav({
   activeNav,
   activeCrateId,
+  activeUserPlaylistId,
   bookmarksOnly,
   searchQuery,
   activeTag,
   crates,
+  userPlaylists = [],
   sessionUser,
   onSelectNav,
   onSelectBookmarks,
   onSelectCrate,
+  onSelectUserPlaylist,
   onCreateCrate,
   onOpenShareTrack,
   onSearchChange,
@@ -67,6 +76,10 @@ export function SidebarNav({
   onLogout,
   onCloseMobile,
 }: SidebarNavProps) {
+  const localOnlyPlaylists = userPlaylists.filter(
+    (pl) => !crates.some((c) => c.id === pl.crateId || c.id === pl.id),
+  );
+
   return (
     <div className="flex h-full flex-col justify-between bg-[#EFE9DE] text-[#1F1B18] border-r border-[#DDD5C7]">
       <div className="p-5 space-y-5 overflow-y-auto">
@@ -187,7 +200,7 @@ export function SidebarNav({
         <div className="border-t border-[#DDD5C7] pt-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold tracking-wider text-[#5C534A]">
-              CRATES
+              CRATES &amp; PLAYLISTS
             </h2>
             <button
               type="button"
@@ -200,6 +213,27 @@ export function SidebarNav({
           </div>
 
           <ul className="space-y-1">
+            {localOnlyPlaylists.map((pl) => {
+              const selected = activeUserPlaylistId === pl.id && !activeCrateId;
+              return (
+                <li key={pl.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectUserPlaylist?.(pl.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#FCF9F4] text-[#1F1B18] font-medium border border-[#DDD5C7]'
+                        : 'text-[#5C534A] hover:text-[#1F1B18]'
+                    }`}
+                  >
+                    <span className="truncate">{pl.title}</span>
+                    <span className="font-mono-tabular text-xs text-[#5C534A]">
+                      {pl.songs.length}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
             {crates.map((crate) => {
               const selected = activeCrateId === crate.id;
               return (
