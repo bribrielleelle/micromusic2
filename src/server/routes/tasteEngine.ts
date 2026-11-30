@@ -1,17 +1,40 @@
 import { desc, eq } from 'drizzle-orm';
-import { Router, type Request, type Response } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { getDb, isDatabaseConfigured } from '../../db/index.ts';
 import { posts, users } from '../../db/schema.ts';
+import { requireAuth, requireDatabase, type AuthRequest } from '../auth.ts';
 import {
   analyzeSoundCloudTasteProfile,
   type PlatformCuratorCandidate,
   type PlatformTrackCandidate,
   type SoundCloudTrackInput,
 } from '../gemini.ts';
+import { dbRateLimit } from '../rateLimit.ts';
 import { hydratePosts } from './posts.ts';
 import { getActiveSoundCloudSession } from './soundcloud.ts';
 
 const tasteEngineRouter = Router();
+const MAX_TASTE_ANALYSIS_BODY_BYTES = 64 * 1024;
+
+function enforceTasteAnalysisBodyLimit(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) {
+  let bodyBytes: number;
+  try {
+    bodyBytes = Buffer.byteLength(JSON.stringify(req.body ?? {}) ?? '{}', 'utf8');
+  } catch {
+    return res.status(400).json({ error: 'Taste analysis request must be valid JSON.' });
+  }
+
+  if (bodyBytes > MAX_TASTE_ANALYSIS_BODY_BYTES) {
+    return res.status(413).json({
+      error: 'Taste analysis request must be 64 KB or smaller.',
+    });
+  }
+  next();
+}
 
 function coerceSoundCloudTrackList(rawPayload: unknown): SoundCloudTrackInput[] {
   let rawList: unknown[] = [];
@@ -99,7 +122,7 @@ function coerceSoundCloudTrackList(rawPayload: unknown): SoundCloudTrackInput[] 
 }
 
 // POST /api/taste-engine/analyze
-tasteEngineRouter.post('/taste-engine/analyze', async (req: Request, res: Response) => {
+async function handleTasteAnalysis(req: AuthRequest, res: Response) {
   const {
     soundcloudPayload,
     useConnectedOAuth,
@@ -258,9 +281,23 @@ tasteEngineRouter.post('/taste-engine/analyze', async (req: Request, res: Respon
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Failed to analyze SoundCloud listening habits.';
+    if (message === 'TASTE_ANALYSIS_INPUT_TOO_LARGE') {
+      return res.status(413).json({
+        error: 'Taste analysis input exceeds the maximum supported size.',
+      });
+    }
     const status = message.includes('GEMINI_API_KEY') ? 503 : 502;
     return res.status(status).json({ error: message });
   }
-});
+}
+
+tasteEngineRouter.post(
+  '/taste-engine/analyze',
+  enforceTasteAnalysisBodyLimit,
+  requireDatabase,
+  requireAuth,
+  dbRateLimit({ action: 'taste_engine_analyze', maxRequests: 3, windowSeconds: 3600 }),
+  handleTasteAnalysis,
+);
 
 export default tasteEngineRouter;

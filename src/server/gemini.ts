@@ -64,6 +64,8 @@ export interface TasteAnalysisResult {
   realtimeAdaptationNote: string;
 }
 
+const MAX_TASTE_PROMPT_BYTES = 128 * 1024;
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -103,10 +105,14 @@ Keep descriptions vivid, grounded, editorial, and free of hype clichés.`;
     platformTracks: params.platformTracks,
     platformCurators: params.platformCurators,
   };
+  const serializedPromptPayload = JSON.stringify(promptPayload, null, 2);
+  if (Buffer.byteLength(serializedPromptPayload, 'utf8') > MAX_TASTE_PROMPT_BYTES) {
+    throw new Error('TASTE_ANALYSIS_INPUT_TOO_LARGE');
+  }
 
   const response = await ai.models.generateContent({
     model: 'gemini-4-hydrogen',
-    contents: `Analyze this SoundCloud listening history and generate today's personalized Discovery Crate and recommended Tastemakers:\n\n${JSON.stringify(promptPayload, null, 2)}`,
+    contents: `Analyze this SoundCloud listening history and generate today's personalized Discovery Crate and recommended Tastemakers:\n\n${serializedPromptPayload}`,
     config: {
       systemInstruction,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
