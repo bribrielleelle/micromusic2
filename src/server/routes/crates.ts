@@ -290,6 +290,41 @@ cratesRouter.get('/crates/:id', optionalAuth, async (req: AuthRequest, res: Resp
   }
 });
 
+// DELETE /api/crates/:id - Delete a crate owned by the signed-in user
+cratesRouter.delete(
+  '/crates/:id',
+  requireDatabase,
+  requireAuth,
+  async (req: AuthRequest, res: Response) => {
+    const { id } = req.params;
+    if (!isValidUuid(id)) {
+      return res.status(400).json({ error: 'Invalid crate identifier.' });
+    }
+
+    try {
+      const db = getDb();
+      const [crate] = await db
+        .select({ id: crates.id, ownerId: crates.ownerId })
+        .from(crates)
+        .where(eq(crates.id, id))
+        .limit(1);
+
+      if (!crate) {
+        return res.status(404).json({ error: 'Playlist not found.' });
+      }
+      if (!isOwnerOrAdmin(req.authUser!, crate.ownerId)) {
+        return res.status(403).json({ error: 'You can only delete playlists you own.' });
+      }
+
+      await db.delete(crates).where(eq(crates.id, id));
+      return res.json({ ok: true, deletedId: id });
+    } catch (error) {
+      const classified = classifyDatabaseError(error);
+      return res.status(classified.status).json({ error: classified.message });
+    }
+  },
+);
+
 // POST /api/crates/items - Add post to crate (rate-limited for public crates)
 cratesRouter.post(
   '/crates/items',

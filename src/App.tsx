@@ -164,6 +164,7 @@ export default function App() {
   const addSongToPlaylist = usePlaylistStore((s) => s.addSongToPlaylist);
   const removeSongFromPlaylist = usePlaylistStore((s) => s.removeSongFromPlaylist);
   const setActivePlaylist = usePlaylistStore((s) => s.setActivePlaylist);
+  const removePlaylist = usePlaylistStore((s) => s.removePlaylist);
   const setPlaylistFavoriteGenre = usePlaylistStore((s) => s.setPlaylistFavoriteGenre);
   const setGenreFilterActive = usePlaylistStore((s) => s.setGenreFilterActive);
 
@@ -624,6 +625,30 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleDeleteCrate = async (crateId: string) => {
+    try {
+      const res = await fetch(`/api/crates/${encodeURIComponent(crateId)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedNotice(data?.error || 'Unable to delete this playlist.');
+        return;
+      }
+
+      setCrates((current) => current.filter((crate) => crate.id !== crateId));
+      removePlaylist(crateId);
+      setFeedNotice('Playlist deleted.');
+      if (activeCrateId === crateId) {
+        setActiveCrateId(null);
+        setActiveNav('Now Playing');
+      }
+    } catch {
+      setFeedNotice('Network error deleting this playlist.');
+    }
+  };
+
   const handleRequireAuthAction = (onAuthorized: () => void) => {
     if (!sessionUser) {
       openAuthModal('login');
@@ -796,6 +821,8 @@ export default function App() {
               onSelectBookmarks={handleSelectBookmarks}
               onSelectCrate={handleSelectCrate}
               onSelectUserPlaylist={handleSelectUserPlaylist}
+              onDeletePlaylist={removePlaylist}
+              onDeleteCrate={handleDeleteCrate}
               onCreateCrate={() => {
                 setMobileMenuOpen(false);
                 setCreateCrateOpen(true);
@@ -839,6 +866,8 @@ export default function App() {
               onSelectBookmarks={handleSelectBookmarks}
               onSelectCrate={handleSelectCrate}
               onSelectUserPlaylist={handleSelectUserPlaylist}
+              onDeletePlaylist={removePlaylist}
+              onDeleteCrate={handleDeleteCrate}
               onCreateCrate={() => setCreateCrateOpen(true)}
               onOpenShareTrack={() =>
                 handleRequireAuthAction(() => setShareModalOpen(true))

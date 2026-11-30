@@ -8,6 +8,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Trash2,
   TrendingUp,
   Users,
   X,
@@ -43,6 +44,8 @@ interface SidebarNavProps {
   onSelectBookmarks: () => void;
   onSelectCrate: (crateId: string) => void;
   onSelectUserPlaylist?: (playlistId: string) => void;
+  onDeletePlaylist?: (playlistId: string) => void;
+  onDeleteCrate?: (crateId: string) => void;
   onCreateCrate: () => void;
   onOpenShareTrack: () => void;
   onSearchChange: (q: string) => void;
@@ -67,6 +70,8 @@ export function SidebarNav({
   onSelectBookmarks,
   onSelectCrate,
   onSelectUserPlaylist,
+  onDeletePlaylist,
+  onDeleteCrate,
   onCreateCrate,
   onOpenShareTrack,
   onSearchChange,
@@ -216,11 +221,11 @@ export function SidebarNav({
             {localOnlyPlaylists.map((pl) => {
               const selected = activeUserPlaylistId === pl.id && !activeCrateId;
               return (
-                <li key={pl.id}>
+                <li key={pl.id} className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onSelectUserPlaylist?.(pl.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
+                    className={`min-w-0 flex-1 flex items-center justify-between gap-2 px-3 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
                       selected
                         ? 'bg-[#FCF9F4] text-[#1F1B18] font-medium border border-[#DDD5C7]'
                         : 'text-[#5C534A] hover:text-[#1F1B18]'
@@ -231,17 +236,42 @@ export function SidebarNav({
                       {pl.songs.length}
                     </span>
                   </button>
+                  {onDeletePlaylist && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Delete "${pl.title}"? This removes the playlist and its songs from this browser.`,
+                          )
+                        ) {
+                          onDeletePlaylist(pl.id);
+                        }
+                      }}
+                      aria-label={`Delete playlist ${pl.title}`}
+                      title="Delete playlist"
+                      className="shrink-0 rounded p-1.5 text-[#8A3B2C] hover:bg-[#B84A2E]/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </li>
               );
             })}
             {crates.map((crate) => {
               const selected = activeCrateId === crate.id;
+              const canDelete =
+                Boolean(onDeleteCrate) &&
+                Boolean(
+                  sessionUser &&
+                    (sessionUser.role === 'admin' || sessionUser.id === crate.ownerId),
+                );
               return (
-                <li key={crate.id}>
+                <li key={crate.id} className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onSelectCrate(crate.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
+                    className={`min-w-0 flex-1 flex items-center justify-between gap-2 px-3 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
                       selected
                         ? 'bg-[#FCF9F4] text-[#1F1B18] font-medium border border-[#DDD5C7]'
                         : 'text-[#5C534A] hover:text-[#1F1B18]'
@@ -252,6 +282,25 @@ export function SidebarNav({
                       {crate.itemCount}
                     </span>
                   </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Delete "${crate.title}"? Its playlist entries will be removed, but shared tracks will remain in Motion.`,
+                          )
+                        ) {
+                          onDeleteCrate?.(crate.id);
+                        }
+                      }}
+                      aria-label={`Delete playlist ${crate.title}`}
+                      title="Delete playlist"
+                      className="shrink-0 rounded p-1.5 text-[#8A3B2C] hover:bg-[#B84A2E]/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </li>
               );
             })}
