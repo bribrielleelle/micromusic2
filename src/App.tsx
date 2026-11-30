@@ -31,12 +31,20 @@ import {
   type VibeArchetype,
 } from './store/vibeQuiz';
 import {
+  usePlaylistStore,
+} from './store/playlistStore';
+import {
   postToQueueTrack,
   type ArtistVerificationRequestItem,
   type CrateDetailResponse,
   type FeedPost,
   type HubCrate,
 } from './types/hub';
+import {
+  filterPostsByFavoriteGenre,
+  getGenreDisplayLabel,
+} from './utils/genreMatch';
+import { ActivePlaylistPanel } from './components/ActivePlaylistPanel';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthGateModal, type SessionUser } from './components/AuthGateModal';
 import { CommunitiesView } from './components/CommunitiesView';
@@ -147,6 +155,24 @@ export default function App() {
   const playTrack = usePlayerStore((s) => s.playTrack);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const enqueueTrack = usePlayerStore((s) => s.enqueueTrack);
+
+  const userPlaylists = usePlaylistStore((s) => s.playlists);
+  const activePlaylistId = usePlaylistStore((s) => s.activePlaylistId);
+  const genreFilterActive = usePlaylistStore((s) => s.genreFilterActive);
+  const addPlaylist = usePlaylistStore((s) => s.addPlaylist);
+  const addSongToPlaylist = usePlaylistStore((s) => s.addSongToPlaylist);
+  const removeSongFromPlaylist = usePlaylistStore((s) => s.removeSongFromPlaylist);
+  const setActivePlaylist = usePlaylistStore((s) => s.setActivePlaylist);
+  const setPlaylistFavoriteGenre = usePlaylistStore((s) => s.setPlaylistFavoriteGenre);
+  const setGenreFilterActive = usePlaylistStore((s) => s.setGenreFilterActive);
+
+  const activePlaylist = useMemo(
+    () =>
+      userPlaylists.find((p) => p.id === activePlaylistId) ??
+      userPlaylists[0] ??
+      null,
+    [userPlaylists, activePlaylistId],
+  );
 
   const loadCrates = useCallback(async () => {
     try {
@@ -351,6 +377,16 @@ export default function App() {
   const isTasteEngineView =
     activeNav === 'Taste Engine' && !activeCrateId && !bookmarksOnly;
 
+  const isGenreFiltered = Boolean(
+    activePlaylist &&
+      genreFilterActive &&
+      !activeCrateId &&
+      !bookmarksOnly &&
+      !isChartsView &&
+      activeTag === 'all' &&
+      !searchQuery.trim(),
+  );
+
   const displayedPosts = useMemo(() => {
     const baseList = databaseConnected
       ? feedPosts
@@ -372,6 +408,10 @@ export default function App() {
         const scoreB = b.likeCount * 2 + b.viewCount + b.bookmarkCount;
         return scoreB - scoreA;
       });
+    }
+
+    if (isGenreFiltered && activePlaylist) {
+      return filterPostsByFavoriteGenre(baseList, activePlaylist.favoriteGenre);
     }
 
     if (
@@ -397,6 +437,8 @@ export default function App() {
     bookmarksOnly,
     activeCrateId,
     isChartsView,
+    isGenreFiltered,
+    activePlaylist,
     vibeArchetype,
   ]);
 
@@ -559,6 +601,20 @@ export default function App() {
     setBookmarksOnly(false);
     setActiveNav('Browse');
     setMobileMenuOpen(false);
+    const matchedPlaylist = userPlaylists.find(
+      (p) => p.crateId === crateId || p.id === crateId,
+    );
+    if (matchedPlaylist) {
+      setActivePlaylist(matchedPlaylist.id);
+    }
+  };
+
+  const handleSelectUserPlaylist = (playlistId: string) => {
+    setActivePlaylist(playlistId);
+    setActiveCrateId(null);
+    setBookmarksOnly(false);
+    setActiveNav('Now Playing');
+    setMobileMenuOpen(false);
   };
 
   const handleRequireAuthAction = (onAuthorized: () => void) => {
@@ -641,11 +697,13 @@ export default function App() {
   const feedSubtitle = activeCrateDetail
     ? activeCrateDetail.crate.description ||
       `Curated by @${activeCrateDetail.crate.ownerUsername}`
-    : isChartsView
-      ? 'Top community pressings ranked by likes, saves, and plays'
-      : isBrowseView
-        ? 'Explore all community pressings by genre, format, and curator tags'
-        : 'Curated SoundCloud and YouTube pressings from the community';
+    : isGenreFiltered && activePlaylist
+      ? `Filtered to relate to your favorite genre: ${getGenreDisplayLabel(activePlaylist.favoriteGenre)}`
+      : isChartsView
+        ? 'Top community pressings ranked by likes, saves, and plays'
+        : isBrowseView
+          ? 'Explore all community pressings by genre, format, and curator tags'
+          : 'Curated SoundCloud and YouTube pressings from the community';
 
   useEffect(() => {
     setFailedCrateCover(false);
@@ -720,17 +778,21 @@ export default function App() {
             <SidebarNav
               activeNav={activeNav}
               activeCrateId={activeCrateId}
+              activeUserPlaylistId={activePlaylist?.id ?? null}
               bookmarksOnly={bookmarksOnly}
               searchQuery={searchQuery}
               activeTag={activeTag}
               crates={crates}
+              userPlaylists={userPlaylists}
               sessionUser={sessionUser}
               onSelectNav={handleSelectNav}
               onSelectBookmarks={handleSelectBookmarks}
               onSelectCrate={handleSelectCrate}
-              onCreateCrate={() =>
-                handleRequireAuthAction(() => setCreateCrateOpen(true))
-              }
+              onSelectUserPlaylist={handleSelectUserPlaylist}
+              onCreateCrate={() => {
+                setMobileMenuOpen(false);
+                setCreateCrateOpen(true);
+              }}
               onOpenShareTrack={() =>
                 handleRequireAuthAction(() => setShareModalOpen(true))
               }
@@ -759,17 +821,18 @@ export default function App() {
             <SidebarNav
               activeNav={activeNav}
               activeCrateId={activeCrateId}
+              activeUserPlaylistId={activePlaylist?.id ?? null}
               bookmarksOnly={bookmarksOnly}
               searchQuery={searchQuery}
               activeTag={activeTag}
               crates={crates}
+              userPlaylists={userPlaylists}
               sessionUser={sessionUser}
               onSelectNav={handleSelectNav}
               onSelectBookmarks={handleSelectBookmarks}
               onSelectCrate={handleSelectCrate}
-              onCreateCrate={() =>
-                handleRequireAuthAction(() => setCreateCrateOpen(true))
-              }
+              onSelectUserPlaylist={handleSelectUserPlaylist}
+              onCreateCrate={() => setCreateCrateOpen(true)}
               onOpenShareTrack={() =>
                 handleRequireAuthAction(() => setShareModalOpen(true))
               }
@@ -1083,14 +1146,37 @@ export default function App() {
               sessionUser={sessionUser}
               databaseConnected={databaseConnected}
               onSelectCrate={handleSelectCrate}
-              onCreateCrate={() =>
-                handleRequireAuthAction(() => setCreateCrateOpen(true))
-              }
+              onCreateCrate={() => setCreateCrateOpen(true)}
               onOpenProfile={(username) => setProfileTarget(username)}
               onRequireAuth={() => openAuthModal('login')}
             />
           ) : (
             <section className="space-y-4">
+              {!activeCrateId &&
+                !bookmarksOnly &&
+                (activeNav === 'Now Playing' || activeNav === 'Browse') && (
+                  <ActivePlaylistPanel
+                    playlists={userPlaylists}
+                    activePlaylist={activePlaylist}
+                    genreFilterActive={genreFilterActive}
+                    filteredFeedCount={displayedPosts.length}
+                    onSelectPlaylist={(id) => setActivePlaylist(id)}
+                    onOpenAddPlaylist={() => setCreateCrateOpen(true)}
+                    onToggleGenreFilter={() =>
+                      setGenreFilterActive(!genreFilterActive)
+                    }
+                    onChangeFavoriteGenre={(playlistId, genre) =>
+                      setPlaylistFavoriteGenre(playlistId, genre)
+                    }
+                    onAddSong={(playlistId, song) =>
+                      addSongToPlaylist(playlistId, song)
+                    }
+                    onRemoveSong={(playlistId, songId) =>
+                      removeSongFromPlaylist(playlistId, songId)
+                    }
+                  />
+                )}
+
               {!vibeBannerDismissed && !activeCrateId && !bookmarksOnly && (
                 vibeArchetype ? (
                   <div className="rounded-xl border border-[#DDD5C7] bg-[#FCF9F4] p-4 flex flex-wrap items-center justify-between gap-4">
@@ -1258,15 +1344,32 @@ export default function App() {
               </div>
             ) : displayedPosts.length === 0 ? (
               /* Spec Section 7 Empty States */
-              <div className="rounded-lg border border-dashed border-[#DDD5C7] bg-[#FCF9F4] py-12 px-6 text-center">
-                <p className="font-display text-lg text-[#1F1B18]">
-                  {activeCrateId ? 'This crate is empty.' : 'No tracks found.'}
-                </p>
-                <p className="mt-1 text-xs text-[#5C534A]">
-                  {activeCrateId
-                    ? 'Open any track in the feed to add it to this crate.'
-                    : 'Share a SoundCloud or YouTube link, or adjust your tag filters.'}
-                </p>
+              <div className="rounded-lg border border-dashed border-[#DDD5C7] bg-[#FCF9F4] py-12 px-6 text-center space-y-3">
+                <div>
+                  <p className="font-display text-lg text-[#1F1B18]">
+                    {activeCrateId
+                      ? 'This crate is empty.'
+                      : isGenreFiltered && activePlaylist
+                        ? `No community tracks match ${getGenreDisplayLabel(activePlaylist.favoriteGenre)} yet.`
+                        : 'No tracks found.'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#5C534A]">
+                    {activeCrateId
+                      ? 'Open any track in the feed to add it to this crate.'
+                      : isGenreFiltered
+                        ? 'Switch your favorite genre filter above or show all community tracks.'
+                        : 'Share a SoundCloud or YouTube link, or adjust your tag filters.'}
+                  </p>
+                </div>
+                {isGenreFiltered && (
+                  <button
+                    type="button"
+                    onClick={() => setGenreFilterActive(false)}
+                    className="inline-flex items-center px-4 py-2 rounded-md border border-[#DDD5C7] bg-[#F7F3EC] text-xs font-semibold text-[#1F1B18] hover:border-[#B84A2E] cursor-pointer"
+                  >
+                    Show All Community Tracks
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -1523,10 +1626,20 @@ export default function App() {
 
       <CreateCrateModal
         isOpen={createCrateOpen}
+        availablePosts={feedPosts.length > 0 ? feedPosts : FALLBACK_POSTS}
+        canPersistToDb={Boolean(databaseConnected && sessionUser)}
         onClose={() => setCreateCrateOpen(false)}
-        onCreated={(newCrate) => {
-          setCrates((prev) => [newCrate, ...prev]);
-          handleSelectCrate(newCrate.id);
+        onCreated={(playlistInput, { dbCrate, filterFeedByGenre }) => {
+          addPlaylist(playlistInput, filterFeedByGenre);
+          if (dbCrate) {
+            setCrates((prev) => [dbCrate, ...prev]);
+            loadCrates();
+          }
+          setActiveCrateId(null);
+          setBookmarksOnly(false);
+          setActiveTag('all');
+          setSearchQuery('');
+          setActiveNav('Now Playing');
         }}
       />
 

@@ -10,6 +10,11 @@ import {
   type AuthRequest,
 } from '../auth.ts';
 import { checkAndRecordRateLimit, getClientIdentifier } from '../rateLimit.ts';
+import {
+  fetchProviderOEmbed,
+  resolvePlaylistFromUrl,
+  type ResolvedPlaylistTrack,
+} from '../oembed.ts';
 import { hydratePosts } from './posts.ts';
 
 const cratesRouter = Router();
@@ -20,6 +25,63 @@ const UUID_RE =
 function isValidUuid(value: string): boolean {
   return UUID_RE.test(value);
 }
+
+// POST /api/playlists/resolve - Resolve a SoundCloud/YouTube playlist URL or track URL list
+cratesRouter.post('/playlists/resolve', async (req: AuthRequest, res: Response) => {
+  const { playlistUrl, trackUrls } = req.body ?? {};
+
+  if (typeof playlistUrl === 'string' && playlistUrl.trim()) {
+    try {
+      const resolved = await resolvePlaylistFromUrl(playlistUrl.trim());
+      return res.json(resolved);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'INVALID_PLAYLIST_URL') {
+        return res.status(400).json({
+          error: 'Please enter a valid SoundCloud or YouTube playlist or track URL.',
+        });
+      }
+      return res.status(422).json({
+        error: 'Unable to fetch metadata for that playlist link. You can still add songs manually below.',
+      });
+    }
+  }
+
+  if (Array.isArray(trackUrls) && trackUrls.length > 0) {
+    const cleanUrls = trackUrls
+      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      .slice(0, 15);
+    const resolvedTracks: ResolvedPlaylistTrack[] = [];
+    for (const raw of cleanUrls) {
+      try {
+        const meta = await fetchProviderOEmbed(raw);
+        resolvedTracks.push({
+          title: meta.title,
+          artistName: meta.artistName,
+          mediaUrl: meta.canonicalUrl,
+          provider: meta.provider,
+          thumbnailUrl: meta.thumbnailUrl,
+          durationSeconds: meta.durationSeconds,
+          genre: null,
+          tags: [],
+        });
+      } catch {
+        // Skip invalid/unavailable URLs without failing the whole batch
+      }
+    }
+    return res.json({
+      tracks: resolvedTracks,
+      note:
+        resolvedTracks.length < cleanUrls.length
+          ? 'Some links could not be resolved via oEmbed and were skipped.'
+          : null,
+    });
+  }
+
+  return res.status(400).json({
+    error: 'Provide a playlistUrl or an array of trackUrls.',
+  });
+});
 
 // GET /api/crates - List public crates + authenticated user's crates
 cratesRouter.get('/crates', optionalAuth, async (req: AuthRequest, res: Response) => {
