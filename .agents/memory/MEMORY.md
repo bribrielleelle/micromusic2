@@ -1,2 +1,3 @@
 - [State management preference](state-management-preference.md) — Do not add Zustand; retain a built-in React-based store.
 - [Preview database schema](preview-database-schema.md) — For auth or admin failures, compare live development tables to the app schema even if connectivity checks pass.
+- [Merge completion](merge-completion.md) — Staging a conflict resolution did not persist across turns; verify the merge commit and ancestry before declaring a merge finished.
