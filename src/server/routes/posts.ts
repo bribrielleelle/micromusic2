@@ -620,11 +620,12 @@ postsRouter.delete(
   },
 );
 
-// PATCH /api/admin/posts/:id/flag - User report flag -> sets isHidden=true
+// PATCH /api/admin/posts/:id/flag - Admin moderation action to hide a post
 postsRouter.patch(
   '/admin/posts/:id/flag',
   requireDatabase,
   requireAuth,
+  requireAdmin,
   dbRateLimit({ action: 'post_flag', maxRequests: 10, windowSeconds: 300 }),
   async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
@@ -655,7 +656,7 @@ postsRouter.patch(
           to: adminEmail,
           alertType: 'moderation_flag',
           subject: `[Motion Moderation] Post flagged for review: ${updated.title || updated.id}`,
-          text: `Member @${req.authUser!.username} flagged post "${updated.title || 'Untitled'}" (${updated.mediaUrl}) for admin review. The post has been hidden pending moderation.`,
+          text: `Admin @${req.authUser!.username} hid post "${updated.title || 'Untitled'}" (${updated.mediaUrl}) for moderation.`,
         });
       }
 

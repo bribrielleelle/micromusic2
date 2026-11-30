@@ -343,7 +343,7 @@ export function PostDetailModal({
               )}
 
               <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#5C534A]">
-                {sessionUser && (
+                {sessionUser?.role === 'admin' && (
                   <button
                     type="button"
                     onClick={handleFlagPost}

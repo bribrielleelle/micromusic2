@@ -157,7 +157,7 @@ adminRouter.post(
   },
 );
 
-// POST /api/dmca/report - File DMCA notice + trigger Resend email workflow
+// POST /api/dmca/report - File a DMCA notice for admin review
 adminRouter.post(
   '/dmca/report',
   requireDatabase,
@@ -190,7 +190,6 @@ adminRouter.post(
           id: posts.id,
           title: posts.title,
           mediaUrl: posts.mediaUrl,
-          authorEmail: users.email,
           authorUsername: users.username,
         })
         .from(posts)
@@ -216,8 +215,6 @@ adminRouter.post(
           })
           .returning();
 
-        // Safe-harbor interim hide pending admin review
-        await tx.update(posts).set({ isHidden: true }).where(eq(posts.id, postId));
         return inserted;
       });
 
@@ -228,18 +225,8 @@ adminRouter.post(
           sendResendAlert({
             to: adminEmail,
             alertType: 'dmca_notice',
-          subject: `[Motion DMCA Notice] Takedown claim on "${targetPost.title || targetPost.id}"`,
-            text: `Claimant: ${created.claimantName} (${created.reporterEmail})\nTrack: ${targetPost.title || 'Untitled'} (${targetPost.mediaUrl})\nCurator: @${targetPost.authorUsername}\nReason: ${created.reason}\n\nThe post has been automatically hidden pending Admin Dashboard review.`,
-          }),
-        );
-      }
-      if (targetPost.authorEmail) {
-        alertPromises.push(
-          sendResendAlert({
-            to: targetPost.authorEmail,
-            alertType: 'dmca_notice',
-          subject: `Motion Notice: Track "${targetPost.title || 'Untitled'}" temporarily hidden for review`,
-          text: `Hi @${targetPost.authorUsername},\n\nA copyright/DMCA report was submitted by ${created.claimantName} regarding your shared track "${targetPost.title || 'Untitled'}" (${targetPost.mediaUrl}).\n\nIt has been temporarily hidden from the public feed while a Motion admin reviews the notice.`,
+          subject: `[Motion DMCA Notice] Report received for "${targetPost.title || targetPost.id}"`,
+            text: `Claimant: ${created.claimantName} (${created.reporterEmail})\nTrack: ${targetPost.title || 'Untitled'} (${targetPost.mediaUrl})\nCurator: @${targetPost.authorUsername}\nReason: ${created.reason}\n\nThe report is awaiting Admin Dashboard review. The post remains visible unless an admin applies a takedown after review.`,
           }),
         );
       }
