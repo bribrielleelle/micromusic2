@@ -33,6 +33,7 @@ export function AdminDashboardView({
 
   // Invite creation state
   const [customInviteCode, setCustomInviteCode] = useState('');
+  const [reusableInvite, setReusableInvite] = useState(true);
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -197,6 +198,7 @@ export function AdminDashboardView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code: customInviteCode.trim() || undefined,
+          reusable: reusableInvite,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -709,17 +711,27 @@ export function AdminDashboardView({
                       Invite Codes
                     </h3>
                     <p className="text-xs text-[#5C534A]">
-                      Generate single-use invite codes for new Motion community members.
+                      Reusable codes let multiple people join. Share them only with people you want to invite.
                     </p>
                   </div>
-                  <form onSubmit={handleCreateInvite} className="flex items-center gap-2">
+                  <form onSubmit={handleCreateInvite} className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
+                      maxLength={64}
+                      aria-label="Optional custom invite code"
                       value={customInviteCode}
                       onChange={(e) => setCustomInviteCode(e.target.value)}
                       placeholder="Optional custom code..."
                       className="rounded-md border border-[#DDD5C7] bg-[#F7F3EC] px-3 py-1.5 font-mono-tabular text-xs text-[#1F1B18]"
                     />
+                    <label className="flex items-center gap-2 text-xs text-[#1F1B18]">
+                      <input
+                        type="checkbox"
+                        checked={reusableInvite}
+                        onChange={(e) => setReusableInvite(e.target.checked)}
+                      />
+                      Reusable
+                    </label>
                     <button
                       type="submit"
                       disabled={creatingInvite}
@@ -742,10 +754,10 @@ export function AdminDashboardView({
                           {inv.code}
                         </p>
                         <p className="text-[11px] text-[#5C534A]">
-                          {inv.usedBy ? 'Redeemed' : 'Available'}
+                          {inv.reusable ? 'Reusable · multiple people' : inv.usedBy ? 'Redeemed' : 'Single use · available'}
                         </p>
                       </div>
-                      {!inv.usedBy && (
+                      {(inv.reusable || !inv.usedBy) && (
                         <button
                           type="button"
                           onClick={() => handleCopyInvite(inv.code)}

@@ -164,6 +164,7 @@ export interface AdminOverviewResponse {
   }>;
   invites: Array<{
     code: string;
+    reusable: boolean;
     createdBy: string | null;
     usedBy: string | null;
     createdAt: string;

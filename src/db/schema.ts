@@ -186,6 +186,7 @@ export const rateLimits = pgTable(
 
 export const inviteCodes = pgTable('invite_codes', {
   code: varchar('code', { length: 64 }).primaryKey(),
+  reusable: boolean('reusable').default(false).notNull(),
   createdBy: varchar('created_by', { length: 255 }).references(() => users.id, {
     onDelete: 'cascade',
   }),

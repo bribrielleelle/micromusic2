@@ -362,6 +362,7 @@ adminRouter.get(
       const invites = await db
         .select({
           code: inviteCodes.code,
+          reusable: inviteCodes.reusable,
           createdBy: inviteCodes.createdBy,
           usedBy: inviteCodes.usedBy,
           createdAt: inviteCodes.createdAt,

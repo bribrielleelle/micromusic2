@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, count, eq, isNull, or } from 'drizzle-orm';
+import { and, count, eq, isNull, or, sql } from 'drizzle-orm';
 import { Router, type Response } from 'express';
 import { classifyDatabaseError, getDb, isDatabaseConfigured } from '../../db/index.ts';
 import { inviteCodes, users } from '../../db/schema.ts';
@@ -178,7 +178,7 @@ authRouter.post(
           const [invite] = await tx
             .select()
             .from(inviteCodes)
-            .where(and(eq(inviteCodes.code, cleanCode), isNull(inviteCodes.usedBy)))
+            .where(and(eq(inviteCodes.code, cleanCode), or(eq(inviteCodes.reusable, true), isNull(inviteCodes.usedBy))))
             .limit(1);
 
           if (!invite) {
@@ -225,8 +225,8 @@ authRouter.post(
         } else {
           const [consumed] = await tx
             .update(inviteCodes)
-            .set({ usedBy: inserted.id })
-            .where(and(eq(inviteCodes.code, cleanCode), isNull(inviteCodes.usedBy)))
+            .set({ usedBy: sql`CASE WHEN ${inviteCodes.reusable} THEN NULL ELSE ${inserted.id} END` })
+            .where(and(eq(inviteCodes.code, cleanCode), or(eq(inviteCodes.reusable, true), isNull(inviteCodes.usedBy))))
             .returning();
 
           if (!consumed) {
@@ -328,8 +328,8 @@ authRouter.post(
       const db = getDb();
       const [consumed] = await db
         .update(inviteCodes)
-        .set({ usedBy: req.authUser!.id })
-        .where(and(eq(inviteCodes.code, code.trim()), isNull(inviteCodes.usedBy)))
+        .set({ usedBy: sql`CASE WHEN ${inviteCodes.reusable} THEN NULL ELSE ${req.authUser!.id} END` })
+        .where(and(eq(inviteCodes.code, code.trim()), or(eq(inviteCodes.reusable, true), isNull(inviteCodes.usedBy))))
         .returning();
 
       if (!consumed) {
@@ -351,17 +351,24 @@ authRouter.post(
   requireAuth,
   requireAdmin,
   async (req: AuthRequest, res: Response) => {
+    if (req.body?.reusable !== undefined && typeof req.body.reusable !== 'boolean') {
+      return res.status(400).json({ error: 'Reusable must be true or false.' });
+    }
     const customCode =
       typeof req.body?.code === 'string' && req.body.code.trim()
         ? req.body.code.trim().toUpperCase()
         : `MOTION-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
+    if (customCode.length > 64) {
+      return res.status(400).json({ error: 'Invite codes must be at most 64 characters.' });
+    }
     try {
       const db = getDb();
       const [created] = await db
         .insert(inviteCodes)
         .values({
           code: customCode,
+          reusable: req.body?.reusable === true,
           createdBy: req.authUser!.id,
         })
         .returning();
