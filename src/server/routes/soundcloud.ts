@@ -224,10 +224,10 @@ async function handleSoundCloudCallback(req: Request, res: Response) {
     return res.status(400).send(`
       <html>
         <body style="font-family: sans-serif; padding: 24px; background: #F7F3EC; color: #1F1B18;">
-          <p>SoundCloud authorization was declined (${oauthError}). You may close this window.</p>
+          <p>SoundCloud authorization was declined. You may close this window.</p>
           <script>
             if (window.opener) {
-              window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', provider: 'soundcloud', error: ${JSON.stringify(oauthError)} }, '*');
+              window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', provider: 'soundcloud', error: 'access denied' }, window.location.origin);
               window.close();
             }
           </script>
@@ -315,7 +315,7 @@ async function handleSoundCloudCallback(req: Request, res: Response) {
           <p>SoundCloud connected! Returning to SONA...</p>
           <script>
             if (window.opener) {
-              window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'soundcloud' }, '*');
+              window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'soundcloud' }, window.location.origin);
               window.close();
             } else {
               window.location.href = '/';
@@ -324,12 +324,11 @@ async function handleSoundCloudCallback(req: Request, res: Response) {
         </body>
       </html>
     `);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'SoundCloud OAuth callback failed.';
+  } catch {
     return res.status(500).send(`
       <html>
         <body style="font-family: sans-serif; padding: 24px; background: #F7F3EC; color: #9E3D24;">
-          <p>${message}</p>
+          <p>Unable to complete SoundCloud authorization. You may close this window.</p>
         </body>
       </html>
     `);
