@@ -181,7 +181,7 @@ export function SidebarNav({
             <span>Saved Bookmarks</span>
           </button>
 
-          {sessionUser?.role === 'admin' && (
+          {(sessionUser?.role === 'admin' || !sessionUser) && (
             <button
               type="button"
               onClick={() => onSelectNav('Admin')}

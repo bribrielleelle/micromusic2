@@ -120,6 +120,7 @@ export default function App() {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register'>('login');
+  const [pendingAdminAccess, setPendingAdminAccess] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [createCrateOpen, setCreateCrateOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
@@ -583,6 +584,12 @@ export default function App() {
   };
 
   const handleSelectNav = (nav: NavSection) => {
+    if (nav === 'Admin' && !sessionUser) {
+      setPendingAdminAccess(true);
+      setMobileMenuOpen(false);
+      openAuthModal('login');
+      return;
+    }
     setActiveNav(nav);
     setActiveCrateId(null);
     setBookmarksOnly(false);
@@ -1128,6 +1135,10 @@ export default function App() {
             <AdminDashboardView
               sessionUser={sessionUser}
               onFeedChanged={() => loadFeed(null)}
+              onRequireAuth={() => {
+                setSessionUser(null);
+                openAuthModal('login');
+              }}
             />
           ) : isTasteEngineView ? (
             <TasteEngineView
@@ -1606,9 +1617,23 @@ export default function App() {
       <AuthGateModal
         isOpen={authModalOpen}
         initialTab={authModalTab}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAdminAccess(false);
+        }}
         onAuthenticated={(user) => {
           setSessionUser(user);
+          if (pendingAdminAccess || activeNav === 'Admin') {
+            setPendingAdminAccess(false);
+            if (user.role === 'admin') {
+              setActiveNav('Admin');
+              setActiveCrateId(null);
+              setBookmarksOnly(false);
+            } else {
+              setActiveNav('Now Playing');
+              setFeedNotice('This account does not have admin access.');
+            }
+          }
           loadFeed(null);
           loadCrates();
         }}

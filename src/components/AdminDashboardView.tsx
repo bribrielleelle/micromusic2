@@ -19,16 +19,19 @@ type AdminTab = 'moderation' | 'dmca' | 'verifications' | 'members';
 interface AdminDashboardViewProps {
   sessionUser: SessionUser;
   onFeedChanged: () => void;
+  onRequireAuth: () => void;
 }
 
 export function AdminDashboardView({
   sessionUser,
   onFeedChanged,
+  onRequireAuth,
 }: AdminDashboardViewProps) {
   const [tab, setTab] = useState<AdminTab>('moderation');
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authenticationRequired, setAuthenticationRequired] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Invite creation state
@@ -48,11 +51,13 @@ export function AdminDashboardView({
   const loadOverview = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setAuthenticationRequired(false);
     try {
       const res = await fetch('/api/admin/overview', { credentials: 'include' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data?.error || 'Unable to load Admin Dashboard.');
+        setAuthenticationRequired(res.status === 401);
         return;
       }
       setOverview(data as AdminOverviewResponse);
@@ -284,9 +289,18 @@ export function AdminDashboardView({
         </p>
       )}
       {error && (
-        <p className="rounded-md border border-[#B84A2E]/30 bg-[#B84A2E]/10 px-4 py-2.5 text-xs text-[#9E3D24]">
-          {error}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#B84A2E]/30 bg-[#B84A2E]/10 px-4 py-2.5">
+          <p className="text-xs text-[#9E3D24]">{error}</p>
+          {authenticationRequired && (
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="rounded-md bg-[#B84A2E] px-3 py-1.5 text-xs font-semibold text-[#FCF9F4] hover:bg-[#9E3D24]"
+            >
+              Sign in again
+            </button>
+          )}
+        </div>
       )}
 
       {loading && !overview ? (
