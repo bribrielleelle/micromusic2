@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import { Router, type Response } from 'express';
 import { requireAuth, requireDatabase, type AuthRequest } from '../auth.ts';
 import { dbRateLimit } from '../rateLimit.ts';
@@ -49,27 +48,19 @@ mediaRouter.post(
     const apiKey = process.env.CLOUDINARY_API_KEY!.trim();
     const apiSecret = process.env.CLOUDINARY_API_SECRET!.trim();
     const targetFolder = folder === 'crate-covers' ? 'sona/crate-covers' : 'sona/avatars';
-    const timestamp = Math.floor(Date.now() / 1000);
-
-    // Cloudinary SHA-1 signature over sorted params
-    const signaturePayload = `folder=${targetFolder}&timestamp=${timestamp}${apiSecret}`;
-    const signature = crypto
-      .createHash('sha1')
-      .update(signaturePayload)
-      .digest('hex');
 
     try {
       const form = new FormData();
       form.append('file', dataUrl);
-      form.append('api_key', apiKey);
-      form.append('timestamp', String(timestamp));
       form.append('folder', targetFolder);
-      form.append('signature', signature);
 
       const uploadRes = await fetch(
         `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
         {
           method: 'POST',
+          headers: {
+            Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}`,
+          },
           body: form,
         },
       );

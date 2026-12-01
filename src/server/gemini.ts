@@ -64,6 +64,17 @@ export interface TasteAnalysisResult {
   realtimeAdaptationNote: string;
 }
 
+interface CuratorRecommendation {
+  curatorRef: string;
+  overlapPercent: number;
+  sharedGenres: string[];
+  reason: string;
+}
+
+type GeminiTasteAnalysisResult = Omit<TasteAnalysisResult, 'recommendedTastemakers'> & {
+  recommendedTastemakers: CuratorRecommendation[];
+};
+
 const MAX_TASTE_PROMPT_BYTES = 128 * 1024;
 
 function getGeminiClient(): GoogleGenAI {
@@ -95,15 +106,36 @@ export async function analyzeSoundCloudTasteProfile(params: {
 Analyze the user's real-time SoundCloud Liked Tracks payload to:
 1. Extract their core sonic profile: dominant genres, moods, tempo/BPM range, and exact balance of underground vs. mainstream artists (as an integer undergroundPercentage 0-100 plus a concise analytical note).
 2. Curate a personalized aesthetic Discovery Crate using ONLY postId values present in the provided platformTracks list. Recommend up to 6 tracks (or all available if fewer than 6 exist) ordered from highest to lowest fit. Never invent a postId.
-3. Recommend 2-3 other users/Tastemakers using ONLY username values present in the provided platformCurators list who share overlapping genres, moods, or sonic aesthetics. Never invent a username.
+3. Recommend 2-3 Tastemakers using ONLY curatorRef values present in the provided platformCurators list who share overlapping genres, moods, or sonic aesthetics. Never invent a curatorRef.
 4. Provide a concise realtimeAdaptationNote explaining how the user's latest SoundCloud Liked Tracks (especially any newlyAddedTrackTitles if present) shape today's crate.
 Keep descriptions vivid, grounded, editorial, and free of hype clichés.`;
 
+  const curatorCandidates = params.platformCurators.map((curator, index) => ({
+    curatorRef: `curator-${index + 1}`,
+    sampleTags: curator.sampleTags,
+    sampleArtists: curator.sampleArtists,
+  }));
+  const validCurators = new Map(
+    params.platformCurators.map((curator, index) => [
+      `curator-${index + 1}`,
+      curator.username,
+    ]),
+  );
   const promptPayload = {
     soundcloudLikedTracks: params.soundcloudTracks,
     newlyAddedTrackTitles: params.newlyAddedTrackTitles,
-    platformTracks: params.platformTracks,
-    platformCurators: params.platformCurators,
+    platformTracks: params.platformTracks.map(
+      ({ id, title, artistName, provider, tags, likeCount, viewCount }) => ({
+        id,
+        title,
+        artistName,
+        provider,
+        tags,
+        likeCount,
+        viewCount,
+      }),
+    ),
+    platformCurators: curatorCandidates,
   };
   const serializedPromptPayload = JSON.stringify(promptPayload, null, 2);
   if (Buffer.byteLength(serializedPromptPayload, 'utf8') > MAX_TASTE_PROMPT_BYTES) {
@@ -167,12 +199,12 @@ Keep descriptions vivid, grounded, editorial, and free of hype clichés.`;
             items: {
               type: Type.OBJECT,
               properties: {
-                username: { type: Type.STRING },
+                curatorRef: { type: Type.STRING },
                 overlapPercent: { type: Type.INTEGER },
                 sharedGenres: { type: Type.ARRAY, items: { type: Type.STRING } },
                 reason: { type: Type.STRING },
               },
-              required: ['username', 'overlapPercent', 'sharedGenres', 'reason'],
+              required: ['curatorRef', 'overlapPercent', 'sharedGenres', 'reason'],
             },
           },
           realtimeAdaptationNote: { type: Type.STRING },
@@ -192,22 +224,19 @@ Keep descriptions vivid, grounded, editorial, and free of hype clichés.`;
     throw new Error('Gemini returned an empty taste analysis response.');
   }
 
-  const parsed = JSON.parse(text) as TasteAnalysisResult;
+  const parsed = JSON.parse(text) as GeminiTasteAnalysisResult;
   const validPostIds = new Set(params.platformTracks.map((t) => t.id));
-  const validUsernames = new Map(
-    params.platformCurators.map((c) => [c.username.toLowerCase(), c.username]),
-  );
 
   parsed.discoveryCrate.tracks = (parsed.discoveryCrate.tracks ?? []).filter((t) =>
     validPostIds.has(t.postId),
   );
-  parsed.recommendedTastemakers = (parsed.recommendedTastemakers ?? [])
-    .filter((u) => validUsernames.has(u.username.replace(/^@/, '').toLowerCase()))
-    .map((u) => ({
-      ...u,
-      username: validUsernames.get(u.username.replace(/^@/, '').toLowerCase()) ?? u.username,
+  const recommendedTastemakers = (parsed.recommendedTastemakers ?? [])
+    .filter((recommendation) => validCurators.has(recommendation.curatorRef))
+    .map(({ curatorRef, ...recommendation }) => ({
+      ...recommendation,
+      username: validCurators.get(curatorRef)!,
     }))
     .slice(0, 3);
 
-  return parsed;
+  return { ...parsed, recommendedTastemakers };
 }
